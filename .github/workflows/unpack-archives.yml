@@ -18,15 +18,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Extract archives into separate folders
+      - name: Remove previous extraction and unpack into repository root
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p unpacked/assets unpacked/other
           test -f assets.zip
           test -f other.zip
-          unzip -o assets.zip -d unpacked/assets
-          unzip -o other.zip -d unpacked/other
+          rm -rf unpacked
+          unzip -o assets.zip -d .
+          unzip -o other.zip -d .
 
       - name: Commit extracted files
         shell: bash
@@ -34,10 +34,10 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add unpacked/
+          git add -A
           if git diff --cached --quiet; then
             echo "No extracted changes to commit."
             exit 0
           fi
-          git commit -m "Unpack assets.zip and other.zip"
+          git commit -m "Unpack archives into repository root"
           git push
