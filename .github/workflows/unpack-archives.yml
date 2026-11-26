@@ -1,0 +1,43 @@
+name: Unpack repository archives
+
+on:
+  push:
+    paths:
+      - ".github/workflows/unpack-archives.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract archives into separate folders
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p unpacked/assets unpacked/other
+          test -f assets.zip
+          test -f other.zip
+          unzip -o assets.zip -d unpacked/assets
+          unzip -o other.zip -d unpacked/other
+
+      - name: Commit extracted files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add unpacked/
+          if git diff --cached --quiet; then
+            echo "No extracted changes to commit."
+            exit 0
+          fi
+          git commit -m "Unpack assets.zip and other.zip"
+          git push
