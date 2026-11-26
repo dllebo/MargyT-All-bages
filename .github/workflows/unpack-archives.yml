@@ -18,7 +18,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Remove previous extraction and unpack into repository root
+      - name: Unpack assets and flatten the other folder
         shell: bash
         run: |
           set -euo pipefail
@@ -26,7 +26,15 @@ jobs:
           test -f other.zip
           rm -rf unpacked
           unzip -o assets.zip -d .
-          unzip -o other.zip -d .
+
+          tmp="$(mktemp -d)"
+          unzip -q other.zip -d "$tmp"
+          if [ -d "$tmp/other" ]; then
+            cp -a "$tmp/other/." .
+          else
+            cp -a "$tmp/." .
+          fi
+          rm -rf "$tmp" other
 
       - name: Commit extracted files
         shell: bash
@@ -39,5 +47,5 @@ jobs:
             echo "No extracted changes to commit."
             exit 0
           fi
-          git commit -m "Unpack archives into repository root"
+          git commit -m "Flatten other archive into repository root"
           git push
